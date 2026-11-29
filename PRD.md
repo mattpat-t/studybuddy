@@ -9,6 +9,7 @@
 | Lingkup | MVP untuk demo/portfolio, struktur siap naik ke produksi |
 | Diagram | [BPMN](docs/diagrams/studybuddy-1-bpmn.drawio.svg) · [User flow](docs/diagrams/studybuddy-2-user-flow.drawio.svg) · [Data model](docs/diagrams/studybuddy-3-data-model.drawio.svg) · sumber yang bisa diedit: [studybuddy.drawio](docs/diagrams/studybuddy.drawio) |
 | Istilah | [GLOSSARY.md](GLOSSARY.md) |
+| Desain | [DESIGN.md](DESIGN.md): semua keputusan desain, token, dan komponen 21st.dev |
 
 ## 1. Masalah
 
@@ -113,9 +114,11 @@ Bottom nav: **Cari · Sesi · + Rencana · Profil**. Alur lengkapnya ada di [use
 
 ## 8. Desain: Sticker Club
 
+Ringkasan di bawah. Detail lengkapnya (token warna, kontras, tipografi, motion, daftar lengkap komponen 21st.dev beserta ID/link/install, opsi yang ditolak, dan log keputusan) ada di **[DESIGN.md](DESIGN.md)**.
+
 - **Vibe:** buku catatan anak kuliah yang penuh stiker. Happy, fun, keren.
-- **Warna:** latar krem, teks navy tua, aksen cobalt, kuning, pink, dan hijau mint. Tiap matkul punya warna stiker sendiri.
-- **Tipografi:** Fredoka untuk judul, Nunito untuk teks, plus satu font tulisan tangan untuk aksen dan anotasi.
+- **Warna:** latar krem, teks navy tua, aksen cobalt, kuning, pink, mint, dan tangerine. Tiap matkul punya warna stiker sendiri.
+- **Tipografi:** Fredoka untuk judul, Nunito untuk teks, Caveat untuk aksen tulisan tangan.
 - **Komponen 21st.dev:** Swipe Deck (deck), Time Window Slider (jam X–Y), Chip Group (filter matkul/tugas), Confetti (match), Sticker Peel (badge matkul/kudos), Card Fan (landing), Sticker Footer.
 - **Wajib:** mobile-first (375px dulu), target sentuh ≥ 44px, kontras teks ≥ 4.5:1, ikon pakai SVG (bukan emoji), dan menghormati `prefers-reduced-motion` (confetti dan animasi swipe diganti transisi sederhana).
 
