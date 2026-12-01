@@ -1,69 +1,91 @@
-import Image from "next/image";
+import Link from "next/link";
+import { CalendarPlus, Layers, MessagesSquare } from "lucide-react";
+import { DemoButton } from "@/components/auth-buttons";
+import { Avatar } from "@/components/avatar";
+import { Logo } from "@/components/logo";
+import { ScribbleArrow } from "@/components/stickers";
+import { Button } from "@/components/ui/button";
 
-export default function Home() {
+// Temporary landing (F9). Card Fan and Sticker Footer from 21st replace the hero stack and footer on day 3.
+const PREVIEW = [
+  { name: "Nadia", seed: "seed-3", tugas: "TI-4 Integral Tentu", matkul: "Kalkulus", bg: "var(--sunny)", rot: "-8deg", x: "-38%" },
+  { name: "Raka", seed: "seed-7", tugas: "Lab DDP 9", matkul: "DDP 1", bg: "var(--cobalt-50)", rot: "6deg", x: "38%" },
+  { name: "Sinta", seed: "seed-11", tugas: "PR 6: Relasi Rekurens", matkul: "MatDis", bg: "var(--pink-50)", rot: "-1deg", x: "0%" },
+];
+
+const STEPS = [
+  { icon: CalendarPlus, title: "Bikin Rencana", body: "Pilih matkul, tugas, dan jam kamu mau nugas.", bg: "var(--sunny)" },
+  { icon: Layers, title: "Swipe kartu", body: "Lihat siapa yang ngerjain hal sama di jam yang cocok.", bg: "var(--bubblegum)" },
+  { icon: MessagesSquare, title: "Janjian di chat", body: "Match, lalu atur tempat atau link meet bareng.", bg: "var(--mint)" },
+];
+
+export default function Landing() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <main className="mx-auto w-full max-w-[1200px] px-4">
+      <header className="flex items-center justify-between py-4">
+        <Logo size="sm" />
+        <Button asChild variant="outline" size="sm">
+          <Link href="/masuk">Masuk</Link>
+        </Button>
+      </header>
+
+      <section className="grid items-center gap-10 py-8 md:grid-cols-2 md:py-16">
+        <div className="space-y-5">
+          <p className="inline-block -rotate-2 rounded-full border-2 border-ink bg-sunny px-3 py-1 font-heading text-sm font-bold">Buat anak Fasilkom UI</p>
+          <h1 className="text-4xl font-bold md:text-5xl">
+            Cari temen nugas yang matkulnya sama dan <span className="text-cobalt">jamnya cocok.</span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+          <p className="text-lg text-muted-foreground">Nggak perlu nanya satu-satu di grup angkatan. Bikin Rencana, swipe, langsung janjian.</p>
+          <div className="grid max-w-sm gap-3">
+            <DemoButton />
+            <Button asChild variant="outline" size="lg">
+              <Link href="/masuk">Masuk pakai Google</Link>
+            </Button>
+          </div>
+        </div>
+
+        <div className="relative mx-auto h-[340px] w-full max-w-[420px]" aria-label="Contoh kartu temen nugas" role="img">
+          {PREVIEW.map((p) => (
+            <div
+              key={p.name}
+              className="sticker-card absolute top-6 left-1/2 w-56 space-y-2 p-4"
+              style={{ background: p.bg, transform: `translateX(calc(-50% + ${p.x})) rotate(${p.rot})` }}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+              <Avatar name={p.name} seed={p.seed} size={56} />
+              <p className="font-heading text-xl font-bold">{p.name}</p>
+              <p className="text-sm font-semibold">{p.matkul} · {p.tugas}</p>
+            </div>
+          ))}
+          <p className="absolute right-2 bottom-2 flex rotate-[-4deg] items-center gap-1 font-hand text-2xl text-cobalt">
+            <ScribbleArrow /> sama-sama TI-4 · bareng 3 jam
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </section>
+
+      <section aria-labelledby="cara-kerja" className="py-10">
+        <h2 id="cara-kerja" className="text-center text-3xl font-bold">Cara kerjanya</h2>
+        <ol className="mt-8 grid gap-6 md:grid-cols-3">
+          {STEPS.map((s, i) => {
+            const Icon = s.icon;
+            return (
+              <li key={s.title} className="sticker-card space-y-3 p-5" style={{ rotate: `${[-1.5, 1, -0.5][i]}deg` }}>
+                <span className="sticker inline-grid size-12 place-items-center rounded-full font-heading text-xl font-bold" style={{ background: s.bg }}>
+                  {i + 1}
+                </span>
+                <h3 className="flex items-center gap-2 text-xl font-bold">
+                  <Icon className="size-5" aria-hidden /> {s.title}
+                </h3>
+                <p className="text-muted-foreground">{s.body}</p>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      <footer className="mt-10 mb-6 rounded-[24px] border-2 border-ink bg-cobalt p-6 text-white">
+        <p className="font-hand text-3xl">StudyBuddy</p>
+        <p className="text-white/85">Dibuat buat tugas kuliah, dengan banyak stiker.</p>
+      </footer>
+    </main>
   );
 }

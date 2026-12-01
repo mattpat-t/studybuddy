@@ -146,11 +146,14 @@ async function main() {
     }).select("id").single();
     if (error) throw error;
     const members = faker.helpers.arrayElements(users, faker.number.int({ min: 2, max: 4 }));
-    await db.from("session_members").insert(members.map((m, i) => ({ session_id: sess.id, profile_id: m.id, peran: i === 0 ? "host" : "anggota" })));
-    await db.from("messages").insert([
+    const { error: me } = await db.from("session_members").insert(members.map((m, i) => ({ session_id: sess.id, profile_id: m.id, peran: i === 0 ? "host" : "anggota" })));
+    if (me) throw me;
+    // Every row needs the same keys: supabase-js fills missing ones with null, which breaks NOT NULL columns.
+    const { error: msgErr } = await db.from("messages").insert([
       { session_id: sess.id, sender_id: null, isi: "Sesi dibuka buat grup", jenis: "sistem" },
-      { session_id: sess.id, sender_id: members[0].id, isi: "Yuk yang mau gabung, masih ada tempat!" },
+      { session_id: sess.id, sender_id: members[0].id, isi: "Yuk yang mau gabung, masih ada tempat!", jenis: "teks" },
     ]);
+    if (msgErr) throw msgErr;
   }
 
   console.log(`Seed selesai: ${users.length} mahasiswa, ${rows.length} Rencana, 8 Sesi grup.`);
