@@ -1,0 +1,201 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Sticker Club design tokens. Source of truth: DESIGN.md §4. Never hard-code hex in components. */
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-cobalt: var(--cobalt);
+  --color-sunny: var(--sunny);
+  --color-bubblegum: var(--bubblegum);
+  --color-mint: var(--mint);
+  --color-tangerine: var(--tangerine);
+  --color-cobalt-50: var(--cobalt-50);
+  --color-pink-50: var(--pink-50);
+  --color-sunny-50: var(--sunny-50);
+  --color-mint-50: var(--mint-50);
+
+  --font-sans: var(--font-nunito);
+  --font-heading: var(--font-fredoka);
+  --font-hand: var(--font-caveat);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  --shadow-sticker: 0 2px 0 var(--ink), 0 8px 18px rgb(31 42 68 / 0.12);
+  --shadow-press: 0 1px 0 var(--ink);
+
+  --ease-in-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-fast: cubic-bezier(0.4, 0, 1, 1);
+}
+
+:root {
+  --paper: #fff8ec;
+  --ink: #1f2a44;
+  --cobalt: #2f5bea;
+  --sunny: #ffd23f;
+  --bubblegum: #ff7aa2;
+  --mint: #7ed9a6;
+  --tangerine: #ff8a3d;
+  --cobalt-50: #dce5ff;
+  --pink-50: #ffe1ea;
+  --sunny-50: #fff1cc;
+  --mint-50: #ddf6e7;
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: #ffffff;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: var(--cobalt);
+  --primary-foreground: #ffffff;
+  --secondary: var(--cobalt-50);
+  --secondary-foreground: var(--ink);
+  --muted: var(--sunny-50);
+  --muted-foreground: #5b6478;
+  --accent: var(--sunny);
+  --accent-foreground: var(--ink);
+  --destructive: #c62828;
+  --border: var(--ink);
+  --input: var(--ink);
+  --ring: var(--cobalt);
+  --radius: 16px;
+
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-slow: 400ms;
+}
+
+.dark {
+  --background: #141a2b;
+  --foreground: #f4eedf;
+  --card: #1e2640;
+  --card-foreground: #f4eedf;
+  --popover: #1e2640;
+  --popover-foreground: #f4eedf;
+  --primary: #8fa8ff;
+  --primary-foreground: #141a2b;
+  --muted-foreground: #a9b1c6;
+  --border: #f4eedf;
+  --input: #f4eedf;
+  --ring: #8fa8ff;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground;
+    line-height: 1.5;
+    /* paper texture: faint dot grid, ≤4% opacity (DESIGN.md §5.5) */
+    background-image: radial-gradient(rgb(31 42 68 / 0.04) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  h1, h2, h3, h4 {
+    @apply font-heading;
+    line-height: 1.15;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  a {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* die-cut sticker: ink outline + white rim + sticker shadow */
+  .sticker {
+    border: 2px solid var(--ink);
+    box-shadow: 0 0 0 6px #fff, 0 0 0 8px rgb(31 42 68 / 0.08), var(--shadow-sticker);
+  }
+  .sticker-card {
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    box-shadow: var(--shadow-sticker);
+  }
+  .press {
+    box-shadow: var(--shadow-sticker);
+    transition: transform var(--dur-fast) var(--ease-out-fast), box-shadow var(--dur-fast);
+  }
+  .press:active {
+    transform: translateY(1px);
+    box-shadow: var(--shadow-press);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Time Window Slider thumbs: round sticker handles, 28px visual inside a 44px hit row */
+@layer components {
+  .tws-thumb::-webkit-slider-thumb {
+    pointer-events: auto;
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: #fff;
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow-sticker);
+    cursor: grab;
+  }
+  .tws-thumb::-moz-range-thumb {
+    pointer-events: auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: #fff;
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow-sticker);
+    cursor: grab;
+  }
+  .tws-thumb:focus-visible::-webkit-slider-thumb {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .tws-thumb:focus-visible {
+    outline: none;
+  }
+}
