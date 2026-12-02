@@ -1,5 +1,5 @@
 import { createAvatar } from "@dicebear/core";
-import { notionists } from "@dicebear/collection";
+import * as notionists from "@dicebear/notionists";
 import { cn } from "@/lib/utils";
 
 const cache = new Map<string, string>();

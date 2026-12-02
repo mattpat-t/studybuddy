@@ -12,11 +12,12 @@
     "test:db": "vitest run --project db",
     "db:reset": "supabase db reset",
     "seed": "tsx scripts/seed.ts",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@dicebear/collection": "^9.4.2",
     "@dicebear/core": "^9.4.3",
+    "@dicebear/notionists": "^9.4.2",
     "@hookform/resolvers": "^7.0.10",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",

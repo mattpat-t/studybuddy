@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored third-party component (21st.dev Sticker Peel), kept as published.
+    "src/components/ui/sticker-peel.tsx",
   ]),
 ]);
 
