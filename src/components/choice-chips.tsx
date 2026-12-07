@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { Check } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
 
 export type ChipOption = { value: string; label: string; color?: { bg: string; fg: string } };
@@ -28,7 +30,11 @@ export function ChoiceChips({
   className?: string;
 }) {
   const reduced = useReducedMotion();
+  // Only animate the check after a click: chips already selected on first render must look the same
+  // on the server and in the browser (otherwise React reports a hydration mismatch).
+  const [touched, setTouched] = useState(false);
   function toggle(v: string) {
+    setTouched(true);
     if (!multiple) return onChange([v]);
     if (value.includes(v)) return onChange(value.filter((x) => x !== v));
     if (max && value.length >= max) return;
@@ -52,7 +58,7 @@ export function ChoiceChips({
           >
             {on ? (
               <motion.span
-                initial={reduced ? false : { scale: 0, rotate: -30 }}
+                initial={reduced || !touched ? false : { scale: 0, rotate: -30 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: "spring", stiffness: 500, damping: 22 }}
               >

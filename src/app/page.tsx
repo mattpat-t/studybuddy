@@ -41,7 +41,7 @@ export default function Landing() {
           <div className="grid max-w-sm gap-3">
             <DemoButton />
             <Button asChild variant="outline" size="lg">
-              <Link href="/masuk">Masuk pakai Google</Link>
+              <Link href="/daftar">Daftar / Masuk</Link>
             </Button>
           </div>
         </div>

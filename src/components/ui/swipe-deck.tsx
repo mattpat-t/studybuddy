@@ -7,7 +7,8 @@
  */
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Check, RotateCcw, X } from "lucide-react";
 
 const SWIPE_SPRING = { type: "spring", stiffness: 300, damping: 26 } as const; // DESIGN.md §4.8
@@ -277,7 +278,7 @@ export function SwipeDeck<T>({
   className = "",
 }: SwipeDeckProps<T>) {
   const hintId = useId();
-  const reduced = useReducedMotion() === true;
+  const reduced = useReducedMotion();
 
   const deck = useSwipeDeck({
     count: items.length,
