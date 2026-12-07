@@ -23,7 +23,7 @@ export function SessionTicket({ s, meId, unread, kudosDue }: { s: SessionRow; me
           ) : null}
         </div>
         <h3 className="text-xl font-bold">{title}</h3>
-        <p className="text-sm font-semibold">{s.tasks?.judul ?? "Belajar umum / UAS"}</p>
+        <p className="text-sm font-semibold">{s.tasks?.judul ?? "Belajar umum"}</p>
         <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <CalendarDays className="size-4" aria-hidden /> {tanggalPendek(s.mulai)} · {jam(s.mulai)}–{jam(s.selesai)}
         </p>

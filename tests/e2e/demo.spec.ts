@@ -84,7 +84,7 @@ test("Rencana form shows field errors and saves a valid Rencana", async ({ page 
   await page.getByRole("button", { name: "Simpan Rencana" }).click();
   await expect(page.getByText("Pilih matkulnya dulu")).toBeVisible();
   await page.getByRole("group", { name: "Matkul" }).getByRole("button", { name: "PSD" }).click();
-  await page.getByRole("button", { name: "Belajar umum / UAS" }).click();
+  await page.getByRole("button", { name: "Belajar umum", exact: true }).click();
   await page.getByRole("button", { name: "Simpan Rencana" }).click();
   await expect(page).toHaveURL(/\/cari$/);
 });

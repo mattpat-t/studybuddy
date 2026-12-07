@@ -108,3 +108,20 @@ describe("Edit profil", () => {
     expect(data!.status).toBe("aktif");
   });
 });
+
+describe("Tugas dari SCELE", () => {
+  it("every matkul has Belajar UAS, and SCELE tasks carry a short label and deadline", async () => {
+    const { data } = await admin().from("tasks").select("judul,singkatan,deadline,courses(kode)");
+    const uas = (data ?? []).filter((t) => t.judul === "Belajar UAS");
+    expect(uas).toHaveLength(5);
+    const ti4 = (data ?? []).find((t) => t.judul.startsWith("Tugas Individu 4"));
+    expect(ti4?.singkatan).toBe("TI-4");
+    expect(String(ti4?.deadline).slice(0, 10)).toBe("2026-12-08");
+    expect((data ?? []).some((t) => t.judul === "Lab DDP 9")).toBe(false); // fictional tasks removed
+  });
+
+  it("demo slots point at Belajar UAS", async () => {
+    const { data } = await admin().from("demo_anchors").select("tasks(judul)");
+    expect((data ?? []).map((a) => (a.tasks as unknown as { judul: string } | null)?.judul)).toEqual(["Belajar UAS", "Belajar UAS"]);
+  });
+});

@@ -11,7 +11,7 @@ import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { COURSE_COLOR } from "@/lib/sticker";
-import type { Course, DeckCard, StyleTag, SwipeResult } from "@/lib/types";
+import type { Course, DeckCard, StyleTag, SwipeResult, Task } from "@/lib/types";
 
 type Person = { name: string; seed?: string | null; url?: string | null };
 type Match = { sessionId: string; them: Person; grup: boolean };
@@ -54,6 +54,7 @@ function EmptyState({ hasActivePlan }: { hasActivePlan: boolean }) {
 export function DeckView({
   initial,
   courses,
+  tasks,
   tags,
   hasActivePlan,
   isDemo,
@@ -61,6 +62,7 @@ export function DeckView({
 }: {
   initial: DeckCard[];
   courses: Course[];
+  tasks: Task[];
   tags: StyleTag[];
   hasActivePlan: boolean;
   isDemo: boolean;
@@ -72,6 +74,7 @@ export function DeckView({
   const [locked, setLocked] = useState(false);
   const [deckKey, setDeckKey] = useState(0);
   const courseById = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
+  const singkatanById = useMemo(() => new Map(tasks.map((t) => [t.id, t.singkatan])), [tasks]);
   const presentCourses = useMemo(() => courses.filter((c) => initial.some((x) => x.course_id === c.id)), [courses, initial]);
   const items = useMemo(() => (filter === "semua" ? initial : initial.filter((c) => c.course_id === filter)), [initial, filter]);
 
@@ -141,7 +144,7 @@ export function DeckView({
         height={460}
         empty={<EmptyState hasActivePlan={hasActivePlan} />}
       >
-        {(card) => <DeckCardView card={card} course={courseById.get(card.course_id)} tags={tags} />}
+        {(card) => <DeckCardView card={card} course={courseById.get(card.course_id)} tags={tags} taskSingkatan={card.task_id ? singkatanById.get(card.task_id) : null} />}
       </SwipeDeck>
 
       {items.length === 0 ? null : (

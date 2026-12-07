@@ -35,7 +35,7 @@ async function onboard(page: Page) {
   await next.click();
   await page.getByRole("group", { name: "Stiker gaya belajar" }).getByRole("button", { name: "Pomodoro" }).click();
   await page.getByRole("button", { name: "Lanjut" }).click();
-  await page.getByRole("button", { name: "Belajar umum / UAS" }).click();
+  await page.getByRole("button", { name: "Belajar umum", exact: true }).click();
   await page.getByRole("group", { name: "Tanggal" }).getByRole("button").last().click();
   await page.getByRole("button", { name: "Selesai, cari temen!" }).click();
   await expect(page).toHaveURL(/\/cari$/, { timeout: 20_000 });

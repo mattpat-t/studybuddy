@@ -1,7 +1,7 @@
 export type Mode = "online" | "offline" | "bebas";
 
 export type Course = { id: string; kode: string; nama: string; singkatan: string; warna_stiker: string };
-export type Task = { id: string; course_id: string; judul: string; jenis: string };
+export type Task = { id: string; course_id: string; judul: string; jenis: string; singkatan: string | null; deadline: string | null };
 export type StyleTag = { key: string; label: string };
 export type KudosSticker = { key: string; label: string };
 

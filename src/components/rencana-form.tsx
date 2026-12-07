@@ -15,7 +15,7 @@ const UMUM = "umum";
 const schema = z
   .object({
     course_id: z.string().min(1, "Pilih matkulnya dulu"),
-    task: z.string().min(1, "Pilih tugasnya, atau Belajar umum / UAS"),
+    task: z.string().min(1, "Pilih tugasnya, atau Belajar umum"),
     tanggal: z.string().min(1, "Pilih tanggalnya"),
     jam: z.tuple([z.number(), z.number()]),
     mode: z.enum(["online", "offline", "bebas"]),
@@ -39,6 +39,19 @@ function nextDays(n: number) {
       i === 0 ? "Hari ini" : i === 1 ? "Besok" : date.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
     return { value: ymd, label };
   });
+}
+
+/** A tugas can be picked for a Rencana on or before its SCELE deadline; past ones disappear by themselves. */
+function openOn(t: Task, ymd: string) {
+  return !t.deadline || t.deadline.slice(0, 10) >= ymd;
+}
+
+/** "Tugas Mandiri 8 · s.d. 7 Des" */
+function taskLabel(t: Task) {
+  if (!t.deadline) return t.judul;
+  const [y, m, d] = t.deadline.slice(0, 10).split("-").map(Number);
+  const when = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
+  return `${t.judul} · s.d. ${when}`;
 }
 
 function FieldError({ id, text }: { id: string; text?: string }) {
@@ -75,7 +88,12 @@ export function RencanaForm({
   const [serverError, setServerError] = useState<string | null>(null);
   const set = <K extends keyof Values>(k: K, val: Values[K]) => setV((p) => ({ ...p, [k]: val }));
 
-  const courseTasks = tasks.filter((t) => t.course_id === v.course_id);
+  const courseTasks = tasks.filter((t) => t.course_id === v.course_id && openOn(t, v.tanggal));
+  const pickTanggal = (tanggal: string) =>
+    setV((p) => {
+      const chosen = tasks.find((t) => t.id === p.task);
+      return { ...p, tanggal, task: chosen && !openOn(chosen, tanggal) ? "" : p.task };
+    });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -129,7 +147,7 @@ export function RencanaForm({
           <h2 className="text-lg font-semibold">Tugas</h2>
           <ChoiceChips
             label="Tugas"
-            options={[...courseTasks.map((t) => ({ value: t.id, label: t.judul })), { value: UMUM, label: "Belajar umum / UAS" }]}
+            options={[...courseTasks.map((t) => ({ value: t.id, label: taskLabel(t) })), { value: UMUM, label: "Belajar umum" }]}
             value={v.task ? [v.task] : []}
             onChange={([t]) => set("task", t)}
           />
@@ -140,7 +158,7 @@ export function RencanaForm({
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Tanggal</h2>
         <div className="-mx-4 overflow-x-auto px-4 pb-1">
-          <ChoiceChips label="Tanggal" options={days} value={[v.tanggal]} onChange={([d]) => set("tanggal", d)} className="w-max flex-nowrap" />
+          <ChoiceChips label="Tanggal" options={days} value={[v.tanggal]} onChange={([d]) => pickTanggal(d)} className="w-max flex-nowrap" />
         </div>
       </section>
 

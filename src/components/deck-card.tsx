@@ -5,9 +5,9 @@ import { durasiBareng, jam, tanggalPendek } from "@/lib/time";
 import { MODE_LABEL, type Course, type DeckCard as Card, type StyleTag } from "@/lib/types";
 
 /** "Alasan cocok", written in Caveat with a scribbled arrow (DESIGN.md §5.2). */
-export function alasanCocok(card: Card) {
+export function alasanCocok(card: Card, taskSingkatan?: string | null) {
   const parts = [];
-  if (card.tugas_sama && card.task_judul) parts.push(`sama-sama ${card.task_judul.split(" ")[0]}`);
+  if (card.tugas_sama && card.task_judul) parts.push(`sama-sama ${taskSingkatan || card.task_judul}`);
   else if (card.tugas_sama) parts.push("sama-sama belajar umum");
   parts.push(durasiBareng(card.irisan_menit));
   if (card.gaya_sama > 0) parts.push("gaya belajar mirip");
@@ -15,7 +15,7 @@ export function alasanCocok(card: Card) {
 }
 
 /** A deck card: big sticker for a person's Rencana or an open group Sesi (DESIGN.md §5.1, §5.3). */
-export function DeckCardView({ card, course, tags }: { card: Card; course?: Course; tags: StyleTag[] }) {
+export function DeckCardView({ card, course, tags, taskSingkatan }: { card: Card; course?: Course; tags: StyleTag[]; taskSingkatan?: string | null }) {
   const grup = card.kind === "grup";
   const tagLabel = new Map(tags.map((t) => [t.key, t.label]));
   return (
@@ -48,14 +48,14 @@ export function DeckCardView({ card, course, tags }: { card: Card; course?: Cour
 
       <p className="flex items-center gap-1 font-hand text-2xl leading-tight text-cobalt">
         <ScribbleArrow className="shrink-0" />
-        {alasanCocok(card)}
+        {alasanCocok(card, taskSingkatan)}
       </p>
 
       <dl className="grid gap-1.5 text-[15px]">
         <div className="flex items-center gap-2">
           <dt className="sr-only">Tugas</dt>
           <span aria-hidden className="w-5" />
-          <dd className="font-semibold">{card.task_judul ?? "Belajar umum / UAS"}</dd>
+          <dd className="font-semibold">{card.task_judul ?? "Belajar umum"}</dd>
         </div>
         <div className="flex items-center gap-2">
           <dt className="sr-only">Waktu</dt>

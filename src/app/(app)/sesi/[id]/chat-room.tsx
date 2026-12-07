@@ -181,7 +181,7 @@ export function ChatRoom({
         <section aria-label="Detail Sesi" className="sticker-card mt-3 space-y-1.5 bg-white p-3 text-[15px]">
           <div className="flex items-center gap-2">
             {session.courses ? <CourseBadge course={session.courses} tilt={false} className="text-xs" /> : null}
-            <span className="truncate font-semibold">{session.tasks?.judul ?? "Belajar umum / UAS"}</span>
+            <span className="truncate font-semibold">{session.tasks?.judul ?? "Belajar umum"}</span>
             {session.status === "batal" ? <span className="ml-auto rounded-full bg-pink-50 px-2 text-xs font-bold">Batal</span> : null}
           </div>
           <p className="flex items-center gap-1.5">
