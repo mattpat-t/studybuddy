@@ -82,7 +82,24 @@ const signUpSchema = z.object({
 });
 type SignUpErrors = Partial<Record<keyof z.infer<typeof signUpSchema>, string>>;
 
-export function SignUpForm() {
+/** Shown on Daftar/Masuk while a demo account is signed in. */
+export function DemoNotice() {
+  return (
+    <p role="status" className="rounded-[10px] border-2 border-ink bg-sunny-50 p-3 text-sm">
+      <strong>Kamu sedang pakai akun demo.</strong> Kalau daftar atau masuk di sini, akun demo-nya ditinggal ya.{" "}
+      <Link href="/cari" className="font-semibold text-cobalt underline underline-offset-4">
+        Kembali ke demo
+      </Link>
+    </p>
+  );
+}
+
+/** Signs the demo (anonymous) account out first, so the new session belongs to the real account. */
+async function leaveDemoIfNeeded(leaveDemo: boolean) {
+  if (leaveDemo) await createClient().auth.signOut();
+}
+
+export function SignUpForm({ leaveDemo = false }: { leaveDemo?: boolean }) {
   const router = useRouter();
   const [values, setValues] = useState({ nama: "", email: "", password: "" });
   const [errors, setErrors] = useState<SignUpErrors>({});
@@ -103,6 +120,7 @@ export function SignUpForm() {
     }
     setErrors({});
     setBusy(true);
+    await leaveDemoIfNeeded(leaveDemo);
     const { data, error } = await createClient().auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
@@ -170,7 +188,7 @@ const signInSchema = z.object({
 });
 type SignInErrors = Partial<Record<keyof z.infer<typeof signInSchema>, string>>;
 
-export function SignInForm() {
+export function SignInForm({ leaveDemo = false }: { leaveDemo?: boolean }) {
   const router = useRouter();
   const [values, setValues] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState<SignInErrors>({});
@@ -190,6 +208,7 @@ export function SignInForm() {
     }
     setErrors({});
     setBusy(true);
+    await leaveDemoIfNeeded(leaveDemo);
     const supabase = createClient();
     const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
     if (error) {

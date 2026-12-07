@@ -132,3 +132,29 @@ test("two real accounts match each other, and an edited bio shows on the card", 
   await b.getByRole("button", { name: "Ajak nugas" }).click();
   await expect(b.getByRole("heading", { name: "Kamu match!" })).toBeVisible();
 });
+
+test("someone already in the demo can still open Daftar and sign up for a real account", async ({ page }) => {
+  await ready(page, "/");
+  await page.getByRole("button", { name: "Coba demo" }).first().click();
+  await expect(page).toHaveURL(/\/cari$/, { timeout: 20_000 });
+
+  // Daftar / Masuk used to bounce a demo account straight back to the demo deck
+  await ready(page, "/");
+  await page.getByRole("link", { name: "Daftar / Masuk" }).click();
+  await expect(page).toHaveURL(/\/daftar$/);
+  await expect(page.getByText("Kamu sedang pakai akun demo.")).toBeVisible();
+  await ready(page, "/masuk");
+  await expect(page.getByText("Kamu sedang pakai akun demo.")).toBeVisible();
+
+  const nama = unique("DariDemo");
+  await ready(page, "/daftar");
+  await page.getByLabel("Nama panggilan").fill(nama);
+  await page.getByLabel("Email").fill(`${nama.toLowerCase()}@e2e.test`);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Daftar" }).click();
+  await expect(page).toHaveURL(/\/onboarding$/, { timeout: 20_000 });
+  await onboard(page);
+  await page.goto("/profil");
+  await expect(page.getByRole("heading", { name: nama })).toBeVisible();
+  await expect(page.getByText("Akun demo · hilang dalam 24 jam")).toHaveCount(0);
+});
