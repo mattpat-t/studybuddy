@@ -1,0 +1,197 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { z } from "zod";
+import { ChoiceChips } from "@/components/choice-chips";
+import TimeWindowSlider from "@/components/ui/time-window-slider";
+import { Button } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase/client";
+import { COURSE_COLOR } from "@/lib/sticker";
+import { hariIniWib, wibToDate } from "@/lib/time";
+import { MODE_LABEL, type Course, type Mode, type Task } from "@/lib/types";
+
+const UMUM = "umum";
+
+const schema = z
+  .object({
+    course_id: z.string().min(1, "Pilih matkulnya dulu"),
+    task: z.string().min(1, "Pilih tugasnya, atau Belajar umum / UAS"),
+    tanggal: z.string().min(1, "Pilih tanggalnya"),
+    jam: z.tuple([z.number(), z.number()]),
+    mode: z.enum(["online", "offline", "bebas"]),
+    lokasi: z.string().max(80, "Catatan lokasi maksimal 80 huruf"),
+  })
+  .refine((v) => wibToDate(v.tanggal, v.jam[1]).getTime() > Date.now() + 30 * 60_000, {
+    path: ["jam"],
+    message: "Jam selesainya udah lewat. Geser ke jam yang belum lewat ya",
+  });
+
+type Values = z.infer<typeof schema>;
+type Errors = Partial<Record<keyof Values, string>>;
+
+function nextDays(n: number) {
+  const today = hariIniWib();
+  const [y, m, d] = today.split("-").map(Number);
+  return Array.from({ length: n }, (_, i) => {
+    const date = new Date(Date.UTC(y, m - 1, d + i));
+    const ymd = date.toISOString().slice(0, 10);
+    const label =
+      i === 0 ? "Hari ini" : i === 1 ? "Besok" : date.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+    return { value: ymd, label };
+  });
+}
+
+function FieldError({ id, text }: { id: string; text?: string }) {
+  return text ? (
+    <p id={id} role="alert" className="text-sm font-semibold text-destructive">
+      {text}
+    </p>
+  ) : null;
+}
+
+/** Rencana Nugas form (PRD F4, DESIGN.md §6 "Form Rencana"). */
+export function RencanaForm({
+  courses,
+  tasks,
+  submitLabel = "Simpan Rencana",
+  onSaved,
+}: {
+  courses: Course[];
+  tasks: Task[];
+  submitLabel?: string;
+  onSaved: (planId: string) => void;
+}) {
+  const days = useMemo(() => nextDays(14), []);
+  const [v, setV] = useState<Values>({
+    course_id: courses.length === 1 ? courses[0].id : "",
+    task: "",
+    tanggal: days[1].value,
+    jam: [13 * 60, 16 * 60],
+    mode: "bebas",
+    lokasi: "",
+  });
+  const [errors, setErrors] = useState<Errors>({});
+  const [busy, setBusy] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const set = <K extends keyof Values>(k: K, val: Values[K]) => setV((p) => ({ ...p, [k]: val }));
+
+  const courseTasks = tasks.filter((t) => t.course_id === v.course_id);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const parsed = schema.safeParse(v);
+    if (!parsed.success) {
+      const errs: Errors = {};
+      for (const issue of parsed.error.issues) errs[issue.path[0] as keyof Values] ??= issue.message;
+      setErrors(errs);
+      return;
+    }
+    setErrors({});
+    setBusy(true);
+    const supabase = createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    const { data, error } = await supabase
+      .from("plans")
+      .insert({
+        owner_id: auth.user!.id,
+        course_id: v.course_id,
+        task_id: v.task === UMUM ? null : v.task,
+        mulai: wibToDate(v.tanggal, v.jam[0]).toISOString(),
+        selesai: wibToDate(v.tanggal, v.jam[1]).toISOString(),
+        mode: v.mode,
+        catatan_lokasi: v.mode === "online" ? null : v.lokasi.trim() || null,
+      })
+      .select("id")
+      .single();
+    setBusy(false);
+    if (error) {
+      setServerError("Rencana belum tersimpan. Cek koneksi lalu coba lagi.");
+      return;
+    }
+    onSaved(data.id);
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="space-y-6">
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">Matkul</h2>
+        <ChoiceChips
+          label="Matkul"
+          options={courses.map((c) => ({ value: c.id, label: c.singkatan, color: COURSE_COLOR[c.warna_stiker] }))}
+          value={v.course_id ? [v.course_id] : []}
+          onChange={([id]) => setV((p) => ({ ...p, course_id: id, task: "" }))}
+        />
+        <FieldError id="err-course" text={errors.course_id} />
+      </section>
+
+      {v.course_id ? (
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Tugas</h2>
+          <ChoiceChips
+            label="Tugas"
+            options={[...courseTasks.map((t) => ({ value: t.id, label: t.judul })), { value: UMUM, label: "Belajar umum / UAS" }]}
+            value={v.task ? [v.task] : []}
+            onChange={([t]) => set("task", t)}
+          />
+          <FieldError id="err-task" text={errors.task} />
+        </section>
+      ) : null}
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">Tanggal</h2>
+        <div className="-mx-4 overflow-x-auto px-4 pb-1">
+          <ChoiceChips label="Tanggal" options={days} value={[v.tanggal]} onChange={([d]) => set("tanggal", d)} className="w-max flex-nowrap" />
+        </div>
+      </section>
+
+      <section className="space-y-1">
+        <TimeWindowSlider value={v.jam} onChange={(j) => set("jam", j)} label="Jam nugas" />
+        <FieldError id="err-jam" text={errors.jam} />
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">Mode</h2>
+        <div role="radiogroup" aria-label="Mode belajar" className="grid grid-cols-3 rounded-[16px] border-2 border-ink bg-white p-1">
+          {(["online", "offline", "bebas"] as Mode[]).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={v.mode === m}
+              onClick={() => set("mode", m)}
+              className={`min-h-11 rounded-[12px] font-bold transition-colors ${v.mode === m ? "bg-cobalt text-white" : "hover:bg-sunny-50"}`}
+            >
+              {MODE_LABEL[m]}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {v.mode !== "online" ? (
+        <section className="space-y-2">
+          <label htmlFor="lokasi" className="text-lg font-semibold">
+            Catatan lokasi <span className="text-sm font-normal text-muted-foreground">(opsional)</span>
+          </label>
+          <input
+            id="lokasi"
+            value={v.lokasi}
+            onChange={(e) => set("lokasi", e.target.value)}
+            placeholder="mis. Perpus Fasilkom lt. 2"
+            aria-describedby={errors.lokasi ? "err-lokasi" : undefined}
+            className="min-h-11 w-full rounded-[10px] border-2 border-ink bg-white px-3 text-base"
+          />
+          <FieldError id="err-lokasi" text={errors.lokasi} />
+        </section>
+      ) : null}
+
+      {serverError ? (
+        <p role="alert" className="rounded-[10px] border-2 border-destructive bg-pink-50 p-3 text-sm font-semibold">
+          {serverError}
+        </p>
+      ) : null}
+      <Button type="submit" size="lg" className="w-full" disabled={busy}>
+        {busy ? "Menyimpan…" : submitLabel}
+      </Button>
+    </form>
+  );
+}
