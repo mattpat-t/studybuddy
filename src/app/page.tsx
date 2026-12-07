@@ -10,9 +10,9 @@ import { Button } from "@/components/ui/button";
 
 const FAN: FanCard[] = [
   { name: "Nadia", seed: "seed-3", matkul: "Kalkulus", tugas: "TI-4 Integral Tentu", jam: "Rab 13.00–17.00", bg: "var(--sunny)" },
-  { name: "Raka", seed: "seed-7", matkul: "DDP 1", tugas: "Lab DDP 9", jam: "Kam 19.00–22.00", bg: "var(--cobalt-50)" },
-  { name: "Sinta", seed: "seed-11", matkul: "MatDis", tugas: "PR 6: Relasi Rekurens", jam: "Jum 09.00–12.00", bg: "var(--pink-50)" },
-  { name: "Bima", seed: "seed-15", matkul: "PSD", tugas: "Praktikum Flip-Flop", jam: "Sab 14.00–18.00", bg: "var(--mint-50)" },
+  { name: "Raka", seed: "seed-7", matkul: "DDP 1", tugas: "Repo GitHub & Video Demo", jam: "Rab 19.00–22.00", bg: "var(--cobalt-50)" },
+  { name: "Sinta", seed: "seed-11", matkul: "MatDis", tugas: "Belajar UAS", jam: "Jum 09.00–12.00", bg: "var(--pink-50)" },
+  { name: "Bima", seed: "seed-15", matkul: "PSD", tugas: "Belajar UAS", jam: "Sab 14.00–18.00", bg: "var(--mint-50)" },
 ];
 
 const STEPS = [

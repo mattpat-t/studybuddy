@@ -7,7 +7,7 @@ export const getReference = cache(async () => {
   const supabase = await createClient();
   const [courses, tasks, tags, stickers] = await Promise.all([
     supabase.from("courses").select("id,kode,nama,singkatan,warna_stiker").order("nama"),
-    supabase.from("tasks").select("id,course_id,judul,jenis").order("judul"),
+    supabase.from("tasks").select("id,course_id,judul,jenis,singkatan,deadline").order("deadline", { nullsFirst: false }).order("judul"),
     supabase.from("style_tags").select("key,label").order("label"),
     supabase.from("kudos_stickers").select("key,label"),
   ]);

@@ -38,7 +38,7 @@ describe("R1: deck shows only same matkul with ≥ 60 minutes overlap", () => {
   });
 
   it("orders same tugas first, then longer overlap", async () => {
-    const ti4 = await task("KALK1", "TI-4 Integral Tentu");
+    const ti4 = await task("KALK1", "Belajar UAS");
     const me = await makeUser();
     const [a, b, c] = [await makeUser(), await makeUser(), await makeUser()];
     await makePlan(me, { task: ti4, mulai: at(8), selesai: at(16) });

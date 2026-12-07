@@ -8,23 +8,21 @@ insert into public.courses (kode, nama, singkatan, warna_stiker) values
   ('PSD', 'Pengantar Sistem Dijital', 'PSD', 'tangerine')
 on conflict (kode) do nothing;
 
-insert into public.tasks (course_id, judul, jenis)
-select c.id, t.judul, t.jenis::public.jenis_tugas
+-- Tugas from SCELE (Gasal 2026/2027) still open on 7 Dec 2026, plus "Belajar UAS" per matkul.
+-- Keep in step with migration 20261207020000_tasks_dari_scele.sql.
+insert into public.tasks (course_id, judul, singkatan, jenis, deadline)
+select c.id, t.judul, t.singkatan, t.jenis::public.jenis_tugas, t.deadline::date
 from (values
-  ('DDP1', 'Lab DDP 9', 'lab'),
-  ('DDP1', 'Lab DDP 10', 'lab'),
-  ('DDP1', 'TP 4: Rekursi', 'tugas'),
-  ('DDP1', 'Kuis Pemrograman 3', 'quiz'),
-  ('KALK1', 'TI-4 Integral Tentu', 'tugas'),
-  ('KALK1', 'TI-5 Teknik Integrasi', 'tugas'),
-  ('KALK1', 'Pre-Class Quiz 13', 'quiz'),
-  ('MATDIS1', 'PR 6: Relasi Rekurens', 'tugas'),
-  ('MATDIS1', 'Kuis Graf', 'quiz'),
-  ('MATH101', 'Worksheet 11', 'tugas'),
-  ('MATH101', 'Pre-Class Quiz 12', 'quiz'),
-  ('PSD', 'Tugas 5: Rangkaian Sekuensial', 'tugas'),
-  ('PSD', 'Praktikum Flip-Flop', 'lab')
-) as t(kode, judul, jenis)
+  ('DDP1',    'Link Repositori GitHub & Video Demo',                 'Repo & Video', 'tugas', '2026-12-10'),
+  ('DDP1',    'Belajar UAS',                                         'UAS',          'ujian', null),
+  ('KALK1',   'Tugas Kelompok 2: Aplikasi Integral',                 'TK-2',         'tugas', '2026-12-08'),
+  ('KALK1',   'Tugas Individu 4: Integral Tentu & Aplikasi Integral', 'TI-4',        'tugas', '2026-12-08'),
+  ('KALK1',   'Belajar UAS',                                         'UAS',          'ujian', null),
+  ('MATDIS1', 'Belajar UAS',                                         'UAS',          'ujian', '2026-12-17'),
+  ('MATH101', 'Belajar UAS',                                         'UAS',          'ujian', null),
+  ('PSD',     'Tugas Mandiri 8',                                     'TM 8',         'tugas', '2026-12-07'),
+  ('PSD',     'Belajar UAS',                                         'UAS',          'ujian', null)
+) as t(kode, judul, singkatan, jenis, deadline)
 join public.courses c on c.kode = t.kode
 on conflict (course_id, judul) do nothing;
 
@@ -52,8 +50,8 @@ on conflict (key) do nothing;
 insert into public.demo_anchors (course_id, task_id, day_offset, jam_mulai, jam_selesai, mode, catatan_lokasi)
 select c.id, t.id, a.day_offset, a.jam_mulai::time, a.jam_selesai::time, a.mode::public.mode_belajar, a.lokasi
 from (values
-  ('KALK1', 'TI-4 Integral Tentu', 1, '13:00', '17:00', 'offline', 'Perpus Fasilkom lt. 2'),
-  ('DDP1', 'Lab DDP 9', 2, '19:00', '22:00', 'online', null)
+  ('KALK1', 'Belajar UAS', 1, '13:00', '17:00', 'offline', 'Perpus Fasilkom lt. 2'),
+  ('DDP1', 'Belajar UAS', 2, '19:00', '22:00', 'online', null)
 ) as a(kode, judul, day_offset, jam_mulai, jam_selesai, mode, lokasi)
 join public.courses c on c.kode = a.kode
 join public.tasks t on t.course_id = c.id and t.judul = a.judul

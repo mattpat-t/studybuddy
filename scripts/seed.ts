@@ -55,10 +55,16 @@ async function main() {
   for (const id of oldIds) await db.auth.admin.deleteUser(id);
 
   const { data: courses } = await db.from("courses").select("id,kode");
-  const { data: tasks } = await db.from("tasks").select("id,course_id,judul");
+  const { data: tasks } = await db.from("tasks").select("id,course_id,judul,deadline");
   const { data: tags } = await db.from("style_tags").select("key");
   const { data: anchors } = await db.from("demo_anchors").select("*");
   if (!courses?.length || !tasks || !tags || !anchors) throw new Error("Data referensi kosong. Jalankan `npx supabase db reset` dulu.");
+
+  // Only tasks still open on that day: a Rencana for a tugas after its SCELE deadline makes no sense.
+  const openTasks = (courseId: string, dayOffset: number) => {
+    const ymd = wib(dayOffset, "12:00").slice(0, 10);
+    return tasks.filter((t) => t.course_id === courseId && (!t.deadline || String(t.deadline).slice(0, 10) >= ymd));
+  };
 
   // 2. ~40 students
   const users: Array<{ id: string; mode: Mode }> = [];
@@ -110,13 +116,13 @@ async function main() {
   for (let i = 0; i < 90; i++) {
     const owner = users[i % users.length];
     const c = faker.helpers.arrayElement(courses);
-    const courseTasks = tasks.filter((t) => t.course_id === c.id);
-    const [s, e] = faker.helpers.arrayElement(SLOTS);
     const day = faker.number.int({ min: 0, max: 13 });
+    const courseTasks = openTasks(c.id, day);
+    const [s, e] = faker.helpers.arrayElement(SLOTS);
     plans.push({
       owner_id: owner.id,
       course_id: c.id,
-      task_id: faker.datatype.boolean(0.7) ? faker.helpers.arrayElement(courseTasks).id : null,
+      task_id: courseTasks.length && faker.datatype.boolean(0.7) ? faker.helpers.arrayElement(courseTasks).id : null,
       mulai: wib(day, s),
       selesai: wib(day, e),
       mode: owner.mode,
@@ -136,7 +142,7 @@ async function main() {
     const mode = faker.helpers.arrayElement<Mode>(["online", "offline"]);
     const { data: sess, error } = await db.from("sessions").insert({
       course_id: c.id,
-      task_id: anchor?.task_id ?? faker.helpers.arrayElement(tasks.filter((t) => t.course_id === c.id)).id,
+      task_id: anchor?.task_id ?? (openTasks(c.id, day).length ? faker.helpers.arrayElement(openTasks(c.id, day)).id : null),
       mulai: wib(day, s),
       selesai: wib(day, e),
       mode,
