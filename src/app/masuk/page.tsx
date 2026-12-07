@@ -3,14 +3,16 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { DemoButton } from "@/components/auth-buttons";
-import { SignInForm } from "@/components/email-auth";
+import { DemoNotice, SignInForm } from "@/components/email-auth";
 import { Logo } from "@/components/logo";
 
 // Google sign-in is hidden until its OAuth client is set up (GoogleButton stays in auth-buttons.tsx).
 export default async function MasukPage({ searchParams }: PageProps<"/masuk">) {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
-  if (data.user) redirect("/cari");
+  // A real account that's already signed in goes to the deck; a demo account may still sign up or sign in.
+  const fromDemo = data.user?.is_anonymous === true;
+  if (data.user && !fromDemo) redirect("/cari");
   const { gagal } = await searchParams;
 
   return (
@@ -30,7 +32,8 @@ export default async function MasukPage({ searchParams }: PageProps<"/masuk">) {
               Login belum berhasil. Coba lagi, atau pakai akun demo dulu.
             </p>
           ) : null}
-          <SignInForm />
+          {fromDemo ? <DemoNotice /> : null}
+          <SignInForm leaveDemo={fromDemo} />
           <div className="space-y-3">
             <div className="flex items-center gap-3 text-sm text-muted-foreground">
               <span className="h-0.5 flex-1 bg-ink/15" /> atau <span className="h-0.5 flex-1 bg-ink/15" />
