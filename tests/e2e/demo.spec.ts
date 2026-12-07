@@ -16,6 +16,9 @@ async function startDemo(page: Page) {
 }
 
 async function axe(page: Page) {
+  // Let entrance animations finish: half-faded text mid-animation reads as low contrast.
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1500);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   return results.violations.map((v) => `${v.id}: ${v.nodes.length} node(s) · ${v.help}`);
 }
