@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/", "/masuk", "/auth"];
+const PUBLIC_PATHS = ["/", "/masuk", "/daftar", "/auth"];
 
 // Refreshes the Supabase session cookie and sends signed-out visitors to /masuk.
 export async function proxy(request: NextRequest) {

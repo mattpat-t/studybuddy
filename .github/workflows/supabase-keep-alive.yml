@@ -1,0 +1,29 @@
+# Keeps the free Supabase project from being paused (it pauses after 7 days without database activity).
+# Once a day it reads the public `courses` table with the publishable key, the same key every visitor's
+# browser already receives, so nothing secret lives here. If the request fails, the run fails and GitHub
+# emails the repo owner, which is the early warning before Supabase would pause the project.
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "17 1 * * *" # every day at 01:17 UTC (08:17 WIB)
+  workflow_dispatch: # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Read the courses table
+        env:
+          SUPABASE_URL: https://wsxfqczlnbvhicfkiaab.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_O3QRPBrrZprJJv4CRgMrPA_VpqsLyA7
+        run: |
+          body=$(curl --fail --silent --show-error --max-time 30 \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            "$SUPABASE_URL/rest/v1/courses?select=kode&limit=5")
+          echo "Supabase answered: $body"
+          echo "$body" | grep -q '"kode"' || { echo "::error::Unexpected answer from Supabase"; exit 1; }

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { X } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { KudosSticker } from "@/components/stickers";

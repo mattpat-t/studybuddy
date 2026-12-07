@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useReducedMotion } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import type { StickerLayer } from "@/components/ui/sticker-peel";
 
 // The peel engine is a ~70 KB canvas component, so it loads only where it's shown.

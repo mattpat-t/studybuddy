@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Avatar } from "@/components/avatar";
 import { Confetti } from "@/components/confetti";
 import { Button } from "@/components/ui/button";

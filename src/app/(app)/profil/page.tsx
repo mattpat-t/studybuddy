@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { Pencil } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getMe } from "@/lib/me";
 import { getReference } from "@/lib/reference";
 import { Avatar } from "@/components/avatar";
@@ -36,6 +39,12 @@ export default async function ProfilPage() {
         {profile.is_demo ? (
           <p className="mt-3 inline-block rounded-full border-2 border-ink bg-sunny px-3 py-0.5 text-sm font-bold">Akun demo · hilang dalam 24 jam</p>
         ) : null}
+        {!profile.bio ? <p className="mt-2 text-sm text-muted-foreground">Belum ada bio. Tambahin biar temen nugas kenal kamu.</p> : null}
+        <Button asChild variant="outline" size="sm" className="mt-4">
+          <Link href="/profil/edit">
+            <Pencil aria-hidden /> Edit profil
+          </Link>
+        </Button>
       </section>
 
       <section className="space-y-3">

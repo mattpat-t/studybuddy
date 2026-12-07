@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ArrowLeft } from "lucide-react";
 import { ChoiceChips } from "@/components/choice-chips";
 import { RencanaForm } from "@/components/rencana-form";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
 import { createClient } from "@/lib/supabase/client";
 import { COURSE_COLOR } from "@/lib/sticker";
+import { ANGKATAN, saveCoursesAndTags } from "@/lib/profile";
 import type { Course, StyleTag, Task } from "@/lib/types";
 
 /** Onboarding in 3 steps, under a minute (PRD F2). */
@@ -19,20 +21,22 @@ export function Onboarding({ courses, tasks, tags }: { courses: Course[]; tasks:
   const [step, setStep] = useState(0);
   const [myCourses, setMyCourses] = useState<string[]>([]);
   const [myTags, setMyTags] = useState<string[]>([]);
+  const [angkatan, setAngkatan] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function saveProfile() {
     const supabase = createClient();
     const { data } = await supabase.auth.getUser();
     const id = data.user!.id;
-    const results = await Promise.all([
-      supabase.from("profile_courses").upsert(myCourses.map((course_id) => ({ profile_id: id, course_id }))),
-      supabase.from("profile_tags").upsert(myTags.map((tag_key) => ({ profile_id: id, tag_key }))),
+    const [listError, { error: profileError }] = await Promise.all([
+      saveCoursesAndTags(supabase, id, myCourses, myTags),
+      supabase.from("profiles").update({ angkatan }).eq("id", id),
     ]);
-    if (results.some((r) => r.error)) {
+    if (listError || profileError) {
       setError("Pilihanmu belum tersimpan. Coba lagi ya.");
       return false;
     }
+    setError(null);
     return true;
   }
 
@@ -48,15 +52,26 @@ export function Onboarding({ courses, tasks, tags }: { courses: Course[]; tasks:
     {
       title: "Matkul apa aja yang kamu ambil?",
       body: (
-        <ChoiceChips
-          label="Matkul yang diambil"
-          multiple
-          options={courses.map((c) => ({ value: c.id, label: c.nama, color: COURSE_COLOR[c.warna_stiker] }))}
-          value={myCourses}
-          onChange={setMyCourses}
-        />
+        <div className="space-y-6">
+          <ChoiceChips
+            label="Matkul yang diambil"
+            multiple
+            options={courses.map((c) => ({ value: c.id, label: c.nama, color: COURSE_COLOR[c.warna_stiker] }))}
+            value={myCourses}
+            onChange={setMyCourses}
+          />
+          <section className="space-y-2">
+            <h2 className="text-xl font-semibold">Angkatan berapa?</h2>
+            <ChoiceChips
+              label="Angkatan"
+              options={ANGKATAN.map((a) => ({ value: String(a), label: String(a) }))}
+              value={angkatan ? [String(angkatan)] : []}
+              onChange={([a]) => setAngkatan(Number(a))}
+            />
+          </section>
+        </div>
       ),
-      canNext: myCourses.length > 0,
+      canNext: myCourses.length > 0 && angkatan !== null,
     },
     {
       title: "Gaya belajarmu kayak gimana?",
