@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { CalendarPlus, Layers, MessagesSquare } from "lucide-react";
 import { DemoButton } from "@/components/auth-buttons";
-import { Avatar } from "@/components/avatar";
+import { CardFan, type FanCard } from "@/components/card-fan";
 import { Logo } from "@/components/logo";
-import { ScribbleArrow } from "@/components/stickers";
+import { PeelSticker } from "@/components/peel-sticker";
+import { LOGO_ART } from "@/lib/sticker-art";
+import { StickerFooter } from "@/components/sticker-footer";
 import { Button } from "@/components/ui/button";
 
-// Temporary landing (F9). Card Fan and Sticker Footer from 21st replace the hero stack and footer on day 3.
-const PREVIEW = [
-  { name: "Nadia", seed: "seed-3", tugas: "TI-4 Integral Tentu", matkul: "Kalkulus", bg: "var(--sunny)", rot: "-8deg", x: "-38%" },
-  { name: "Raka", seed: "seed-7", tugas: "Lab DDP 9", matkul: "DDP 1", bg: "var(--cobalt-50)", rot: "6deg", x: "38%" },
-  { name: "Sinta", seed: "seed-11", tugas: "PR 6: Relasi Rekurens", matkul: "MatDis", bg: "var(--pink-50)", rot: "-1deg", x: "0%" },
+const FAN: FanCard[] = [
+  { name: "Nadia", seed: "seed-3", matkul: "Kalkulus", tugas: "TI-4 Integral Tentu", jam: "Rab 13.00–17.00", bg: "var(--sunny)" },
+  { name: "Raka", seed: "seed-7", matkul: "DDP 1", tugas: "Lab DDP 9", jam: "Kam 19.00–22.00", bg: "var(--cobalt-50)" },
+  { name: "Sinta", seed: "seed-11", matkul: "MatDis", tugas: "PR 6: Relasi Rekurens", jam: "Jum 09.00–12.00", bg: "var(--pink-50)" },
+  { name: "Bima", seed: "seed-15", matkul: "PSD", tugas: "Praktikum Flip-Flop", jam: "Sab 14.00–18.00", bg: "var(--mint-50)" },
 ];
 
 const STEPS = [
@@ -43,27 +45,13 @@ export default function Landing() {
             </Button>
           </div>
         </div>
-
-        <div className="relative mx-auto h-[340px] w-full max-w-[420px]" aria-label="Contoh kartu temen nugas" role="img">
-          {PREVIEW.map((p) => (
-            <div
-              key={p.name}
-              className="sticker-card absolute top-6 left-1/2 w-56 space-y-2 p-4"
-              style={{ background: p.bg, transform: `translateX(calc(-50% + ${p.x})) rotate(${p.rot})` }}
-            >
-              <Avatar name={p.name} seed={p.seed} size={56} />
-              <p className="font-heading text-xl font-bold">{p.name}</p>
-              <p className="text-sm font-semibold">{p.matkul} · {p.tugas}</p>
-            </div>
-          ))}
-          <p className="absolute right-2 bottom-2 flex rotate-[-4deg] items-center gap-1 font-hand text-2xl text-cobalt">
-            <ScribbleArrow /> sama-sama TI-4 · bareng 3 jam
-          </p>
-        </div>
+        <CardFan cards={FAN} note="sama-sama TI-4 · bareng 3 jam" />
       </section>
 
-      <section aria-labelledby="cara-kerja" className="py-10">
-        <h2 id="cara-kerja" className="text-center text-3xl font-bold">Cara kerjanya</h2>
+      <section aria-labelledby="cara-kerja-title" id="cara-kerja" className="scroll-mt-6 py-10">
+        <h2 id="cara-kerja-title" className="text-center text-3xl font-bold">
+          Cara kerjanya
+        </h2>
         <ol className="mt-8 grid gap-6 md:grid-cols-3">
           {STEPS.map((s, i) => {
             const Icon = s.icon;
@@ -82,10 +70,28 @@ export default function Landing() {
         </ol>
       </section>
 
-      <footer className="mt-10 mb-6 rounded-[24px] border-2 border-ink bg-cobalt p-6 text-white">
-        <p className="font-hand text-3xl">StudyBuddy</p>
-        <p className="text-white/85">Dibuat buat tugas kuliah, dengan banyak stiker.</p>
-      </footer>
+      <section aria-label="Stiker StudyBuddy" className="grid items-center gap-6 py-10 md:grid-cols-2">
+        <div className="space-y-2 md:order-2">
+          <h2 className="text-3xl font-bold">Nugas bareng, dapet stiker</h2>
+          <p className="text-lg text-muted-foreground">
+            Abis Sesi selesai, temen nugasmu bisa nempelin stiker kudos kayak &ldquo;Penjelas handal&rdquo; atau &ldquo;Bawa snack&rdquo;. Nggak ada rating bintang.
+          </p>
+          <p className="font-hand text-2xl text-cobalt">
+            <span className="md:hidden">coba kelupas stikernya ↓</span>
+            <span className="hidden md:inline">← coba kelupas stikernya</span>
+          </p>
+        </div>
+        <PeelSticker
+          art={LOGO_ART}
+          label="Stiker logo StudyBuddy yang bisa dikelupas"
+          className="mx-auto aspect-square w-full max-w-[320px]"
+          fallback={<Logo className="scale-150" />}
+        >
+          <p className="font-hand text-3xl text-ink">Selamat nugas!</p>
+        </PeelSticker>
+      </section>
+
+      <StickerFooter />
     </main>
   );
 }

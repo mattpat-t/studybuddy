@@ -25,3 +25,7 @@ pnpm-debug.log*
 Thumbs.db
 .vercel
 coverage/
+
+# playwright
+/test-results/
+/playwright-report/
