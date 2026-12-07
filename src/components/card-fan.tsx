@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Heart } from "lucide-react";
 import { Avatar } from "@/components/avatar";
@@ -14,6 +14,20 @@ export type FanCard = { name: string; seed: string; matkul: string; tugas: strin
 
 const SPREAD = [-14, -5, 5, 14];
 const OFFSET = [-96, -32, 32, 96];
+// Half the width a 190px card takes up when tilted 14° (190·cos14° + 260·sin14° ≈ 247), plus a little air.
+const TILTED_HALF_W = 128;
+
+/** Cards shrink a little on phones (~0.86 at 375px) so the fan can still open up. */
+function cardScaleFor(width: number) {
+  if (!width) return 1;
+  return Math.min(1, Math.max(0.8, width / 400));
+}
+
+/** How far to fan out (0.35–1) so the tilted outer cards stay inside the container. */
+function spreadFor(width: number, cardScale: number) {
+  if (!width) return 1;
+  return Math.min(1, Math.max(0.35, (width / 2 - TILTED_HALF_W * cardScale) / OFFSET[3]));
+}
 
 function HeartBurst({ id }: { id: number }) {
   return (
@@ -40,10 +54,23 @@ export function CardFan({ cards, note }: { cards: FanCard[]; note: string }) {
   const reduced = useReducedMotion();
   const [active, setActive] = useState<number | null>(null);
   const [burst, setBurst] = useState<{ card: number; id: number } | null>(null);
+  const [width, setWidth] = useState(0);
+  const boxRef = useRef<HTMLDivElement>(null);
   const shown = cards.slice(0, 4);
+  const cardScale = cardScaleFor(width);
+  const spread = spreadFor(width, cardScale);
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
-    <div className="relative mx-auto h-[360px] w-full max-w-[460px]">
+    // overflow-x-clip: the spring entrance overshoots for a few frames; clip sideways only so the page never scrolls
+    <div ref={boxRef} className="relative mx-auto h-[360px] w-full max-w-[460px] overflow-x-clip md:overflow-x-visible">
       <ul aria-label="Contoh kartu temen nugas" className="absolute inset-x-0 top-4 h-[280px]">
         {shown.map((c, i) => {
           const lifted = active === i;
@@ -54,11 +81,11 @@ export function CardFan({ cards, note }: { cards: FanCard[]; note: string }) {
               style={{ zIndex: lifted ? 10 : i }}
               initial={reduced ? false : { x: 0, rotate: 0, y: 30, opacity: 0 }}
               animate={{
-                x: OFFSET[i] ?? 0,
-                rotate: lifted ? 0 : SPREAD[i] ?? 0,
+                x: (OFFSET[i] ?? 0) * spread,
+                rotate: lifted ? 0 : (SPREAD[i] ?? 0) * Math.max(0.6, spread),
                 y: lifted ? -18 : Math.abs(SPREAD[i] ?? 0) * 1.4,
                 opacity: 1,
-                scale: lifted ? 1.06 : 1,
+                scale: (lifted ? 1.06 : 1) * cardScale,
               }}
               transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 260, damping: 22, delay: active === null ? 0.1 + i * 0.07 : 0 }}
               onHoverStart={() => setActive(i)}
