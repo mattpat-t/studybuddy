@@ -62,7 +62,9 @@ export function MatchModal({
         </div>
         <div className="grid gap-3">
           <Button asChild size="lg">
-            <Link href={`/sesi/${sessionId}`}>Chat sekarang</Link>
+            <Link href={`/sesi/${sessionId}`} onClick={onClose}>
+              Chat sekarang
+            </Link>
           </Button>
           <Button variant="outline" onClick={onClose}>
             Lanjut swipe
