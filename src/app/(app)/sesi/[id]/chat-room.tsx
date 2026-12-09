@@ -73,8 +73,9 @@ export function ChatRoom({
     return () => clearTimeout(t);
   }, [me.isDemo, me.id, canChat, initialMessages, supabase, session.id]);
 
+  // Pesan terbaru di-scroll ke atas kotak input (scroll-mb-60 menyisakan ruang untuk input + navigasi bawah).
   useEffect(() => {
-    listRef.current?.lastElementChild?.scrollIntoView({ block: "end" });
+    listRef.current?.lastElementChild?.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [messages.length]);
 
   async function send(isi: string, jenis: "teks" | "balasan_cepat" = "teks") {
@@ -231,7 +232,7 @@ export function ChatRoom({
         </section>
       </header>
 
-      <ol ref={listRef} aria-live="polite" aria-label="Chat Sesi" className="flex-1 space-y-2 px-3 py-4">
+      <ol ref={listRef} aria-live="polite" aria-label="Chat Sesi" className="flex-1 space-y-2 px-3 py-4 [&>li]:scroll-mb-60">
         {messages.map((m) => {
           if (m.jenis === "sistem" || !m.sender_id) {
             return (
