@@ -63,3 +63,4 @@ supabase/migrations/  skema, fungsi Postgres, RLS, data demo
 scripts/seed.ts       pengguna contoh
 tests/                tes database dan end-to-end
 ```
+
