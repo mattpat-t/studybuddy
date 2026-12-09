@@ -128,3 +128,8 @@ supabase/migrations/  skema, fungsi Postgres, RLS, data demo
 scripts/seed.py       pengguna contoh (Python)
 tests/                tes Python (py), database (db), dan end-to-end (e2e)
 ```
+<<<<<<< HEAD
+=======
+
+
+>>>>>>> 8d14ea480a9cb6024326f4911c04be8aced64f6c
