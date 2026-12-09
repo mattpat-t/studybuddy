@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { ChoiceChips } from "@/components/choice-chips";
 import TimeWindowSlider from "@/components/ui/time-window-slider";
@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { COURSE_COLOR } from "@/lib/sticker";
 import { hariIniWib, wibToDate } from "@/lib/time";
 import { MODE_LABEL, type Course, type Mode, type Task } from "@/lib/types";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 const UMUM = "umum";
 
@@ -28,6 +29,10 @@ const schema = z
 
 type Values = z.infer<typeof schema>;
 type Errors = Partial<Record<keyof Values, string>>;
+
+/** Urutan kotak di form, dari atas ke bawah: dipakai untuk loncat ke kotak pertama yang belum benar. */
+const URUTAN: Array<keyof Values> = ["course_id", "task", "tanggal", "jam", "mode", "lokasi"];
+const kotakId = (k: keyof Values) => `kotak-${k}`;
 
 function nextDays(n: number) {
   const today = hariIniWib();
@@ -126,6 +131,27 @@ export function RencanaForm({
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [sorot, setSorot] = useState<keyof Values | null>(null);
+  const reduced = useReducedMotion();
+  const sorotTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(sorotTimer.current), []);
+
+  /** Gulir ke kotak pertama yang belum diisi/salah, fokuskan, dan sorot sebentar. */
+  function lompatKe(errs: Errors) {
+    const k = URUTAN.find((key) => errs[key]);
+    if (!k) return;
+    setSorot(k);
+    clearTimeout(sorotTimer.current);
+    sorotTimer.current = setTimeout(() => setSorot(null), 1600);
+    requestAnimationFrame(() => {
+      const el = document.getElementById(kotakId(k));
+      if (!el) return;
+      el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+      el.querySelector<HTMLElement>("input, button, [tabindex]")?.focus({ preventScroll: true });
+    });
+  }
+  const kotak = (k: keyof Values, extra = "space-y-2") =>
+    `${extra} scroll-mt-24 rounded-[16px] transition-shadow duration-300 ${sorot === k ? "ring-4 ring-destructive/40 ring-offset-4 ring-offset-background" : ""}`;
   const set = <K extends keyof Values>(k: K, val: Values[K]) => setV((p) => ({ ...p, [k]: val }));
 
   const courseTasks = tasks.filter((t) => t.course_id === v.course_id && openOn(t, v.tanggal));
@@ -137,26 +163,21 @@ export function RencanaForm({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = schema.safeParse(v);
-    if (!parsed.success) {
-      const errs: Errors = {};
-      for (const issue of parsed.error.issues) errs[issue.path[0] as keyof Values] ??= issue.message;
-      setErrors(errs);
-      return;
-    }
-    setErrors({});
     setBusy(true);
     setServerError(null);
     const supabase = createClient();
+    // Semua pengecekan isian dilakukan API Python (api/_rencana.py) sebelum disimpan.
     const python = await simpanLewatPython(supabase, v);
     if (python.kind === "ok") {
       setBusy(false);
+      setErrors({});
       onSaved(python.id);
       return;
     }
     if (python.kind === "tidak-valid") {
       setBusy(false);
       setErrors(python.errors);
+      lompatKe(python.errors);
       // Tanggal dan mode tidak punya baris pesan sendiri di form, jadi tampilkan di atas tombol.
       const lain = python.errors.tanggal ?? python.errors.mode;
       if (lain) setServerError(lain);
@@ -167,7 +188,18 @@ export function RencanaForm({
       setServerError("Server lagi lambat. Rencananya mungkin udah tersimpan, buka halaman Cari dulu sebelum nyimpen ulang.");
       return;
     }
-    // API Python tidak bisa dihubungi: simpan langsung ke database (RLS tetap berlaku).
+    // API Python tidak bisa dihubungi: cek isian di browser dengan aturan yang sama,
+    // lalu simpan langsung ke database (RLS tetap berlaku).
+    const parsed = schema.safeParse(v);
+    if (!parsed.success) {
+      const errs: Errors = {};
+      for (const issue of parsed.error.issues) errs[issue.path[0] as keyof Values] ??= issue.message;
+      setBusy(false);
+      setErrors(errs);
+      lompatKe(errs);
+      return;
+    }
+    setErrors({});
     const { data: auth } = await supabase.auth.getUser();
     const { data, error } = await supabase
       .from("plans")
@@ -192,7 +224,7 @@ export function RencanaForm({
 
   return (
     <form onSubmit={submit} noValidate className="space-y-6">
-      <section className="space-y-2">
+      <section id={kotakId("course_id")} className={kotak("course_id")}>
         <h2 className="text-lg font-semibold">Matkul</h2>
         <ChoiceChips
           label="Matkul"
@@ -204,7 +236,7 @@ export function RencanaForm({
       </section>
 
       {v.course_id ? (
-        <section className="space-y-2">
+        <section id={kotakId("task")} className={kotak("task")}>
           <h2 className="text-lg font-semibold">Tugas</h2>
           <ChoiceChips
             label="Tugas"
@@ -216,19 +248,19 @@ export function RencanaForm({
         </section>
       ) : null}
 
-      <section className="space-y-2">
+      <section id={kotakId("tanggal")} className={kotak("tanggal")}>
         <h2 className="text-lg font-semibold">Tanggal</h2>
         <div className="-mx-4 overflow-x-auto px-4 pb-1">
           <ChoiceChips label="Tanggal" options={days} value={[v.tanggal]} onChange={([d]) => pickTanggal(d)} className="w-max flex-nowrap" />
         </div>
       </section>
 
-      <section className="space-y-1">
+      <section id={kotakId("jam")} className={kotak("jam", "space-y-1")}>
         <TimeWindowSlider value={v.jam} onChange={(j) => set("jam", j)} label="Jam nugas" />
         <FieldError id="err-jam" text={errors.jam} />
       </section>
 
-      <section className="space-y-2">
+      <section id={kotakId("mode")} className={kotak("mode")}>
         <h2 className="text-lg font-semibold">Mode</h2>
         <div role="radiogroup" aria-label="Mode belajar" className="grid grid-cols-3 rounded-[16px] border-2 border-ink bg-white p-1">
           {(["online", "offline", "bebas"] as Mode[]).map((m) => (
@@ -247,7 +279,7 @@ export function RencanaForm({
       </section>
 
       {v.mode !== "online" ? (
-        <section className="space-y-2">
+        <section id={kotakId("lokasi")} className={kotak("lokasi")}>
           <label htmlFor="lokasi" className="text-lg font-semibold">
             Catatan lokasi <span className="text-sm font-normal text-muted-foreground">(opsional)</span>
           </label>
@@ -269,7 +301,7 @@ export function RencanaForm({
         </p>
       ) : null}
       <Button type="submit" size="lg" className="w-full" disabled={busy}>
-        {busy ? "Menyimpan…" : submitLabel}
+        {busy ? "Mengecek…" : submitLabel}
       </Button>
     </form>
   );

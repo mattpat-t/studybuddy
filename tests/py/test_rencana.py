@@ -133,3 +133,13 @@ def test_mode_dan_lokasi():
 def test_semua_kesalahan_dilaporkan_sekaligus():
     errors = errors_dari({"course_id": "", "task": "", "tanggal": "", "jam": None, "mode": None, "lokasi": None}, task=None)
     assert set(errors) == {"course_id", "task", "tanggal", "jam", "mode"}
+
+
+def test_cek_dasar_tanpa_database():
+    from _rencana import cek_isian_dasar
+
+    # kotak kosong langsung ketahuan
+    assert set(cek_isian_dasar({"course_id": "", "task": "", "tanggal": "2026-12-10", "jam": [780, 960], "mode": "bebas"}, now=NOW)) == {"course_id", "task"}
+    # isian lengkap lolos cek dasar (keberadaan matkul/tugas dicek terpisah)
+    assert cek_isian_dasar(isian(), now=NOW) == {}
+    assert cek_isian_dasar(isian(task="umum"), now=NOW) == {}

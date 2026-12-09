@@ -22,7 +22,7 @@ from fastapi import Body, FastAPI, Header, HTTPException, Query  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 
 from _matching import rank_cards  # noqa: E402
-from _rencana import RencanaTidakValid, validasi_rencana  # noqa: E402
+from _rencana import RencanaTidakValid, cek_isian_dasar, validasi_rencana  # noqa: E402
 from _supabase import SupabaseError, current_user_id, insert, rpc, select  # noqa: E402
 
 app = FastAPI(title="StudyBuddy Python API", docs_url="/api/py/docs", openapi_url="/api/py/openapi.json")
@@ -73,6 +73,11 @@ def _gagal(e: SupabaseError) -> HTTPException:
 @app.post("/api/py/rencana", status_code=201)
 def buat_rencana(isian: dict[str, Any] = Body(...), authorization: str | None = Header(default=None)) -> Any:
     token = _token(authorization)
+    now = datetime.now(timezone.utc)
+    # Kotak kosong / format salah: balas langsung tanpa memanggil database.
+    dasar = cek_isian_dasar(isian, now=now)
+    if dasar:
+        return JSONResponse(status_code=422, content={"errors": dasar})
     try:
         owner_id = current_user_id(token)
         course_id = isian.get("course_id")
@@ -84,7 +89,7 @@ def buat_rencana(isian: dict[str, Any] = Body(...), authorization: str | None = 
         if _uuid(pilihan):
             rows = select("tasks", {"select": "id,course_id,deadline", "id": f"eq.{pilihan}"}, token) or []
             task = rows[0] if rows else None
-        baris = validasi_rencana(isian, now=datetime.now(timezone.utc), courses=courses, task=task)
+        baris = validasi_rencana(isian, now=now, courses=courses, task=task)
         baru = insert("plans", {"owner_id": owner_id, **baris}, token)
     except RencanaTidakValid as e:
         return JSONResponse(status_code=422, content={"errors": e.errors})

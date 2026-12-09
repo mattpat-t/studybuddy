@@ -180,3 +180,10 @@ def test_rencana_butuh_login(client, db):
 def test_rencana_ditolak_rls(client, db):
     db.gagal = SupabaseError(403, "new row violates row-level security policy")
     assert client.post("/api/py/rencana", json=isian(tanggal=besok()), headers=AUTH).status_code == 401
+
+
+def test_rencana_kosong_dibalas_tanpa_memanggil_database(client, db):
+    res = client.post("/api/py/rencana", json=isian(tanggal=besok(), course_id="", task=""), headers=AUTH)
+    assert res.status_code == 422
+    assert set(res.json()["errors"]) == {"course_id", "task"}
+    assert db.token == []

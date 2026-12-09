@@ -88,6 +88,23 @@ def _tugas_terbuka(task: Mapping[str, Any], tanggal: date) -> bool:
     return not deadline or str(deadline)[:10] >= tanggal.isoformat()
 
 
+def cek_isian_dasar(isian: Mapping[str, Any], *, now: datetime) -> dict[str, str]:
+    """Pengecekan yang tidak butuh database (kotak kosong, format, jam, mode, lokasi).
+
+    Dipakai API untuk langsung membalas tanpa menunggu Supabase, supaya form cepat
+    menunjukkan kotak yang belum diisi. Matkul dan tugas dianggap ada di sini; keberadaannya
+    dicek ulang oleh ``validasi_rencana``.
+    """
+    course_id = isian.get("course_id")
+    task = isian.get("task")
+    pura_pura_task = {"id": task, "course_id": course_id, "deadline": None} if isinstance(task, str) and task != UMUM else None
+    try:
+        validasi_rencana(isian, now=now, courses={course_id} if isinstance(course_id, str) and course_id else set(), task=pura_pura_task)
+    except RencanaTidakValid as e:
+        return e.errors
+    return {}
+
+
 def validasi_rencana(
     isian: Mapping[str, Any],
     *,
