@@ -6,6 +6,7 @@ import { MODE_LABEL, type Course, type DeckCard as Card, type StyleTag } from "@
 
 /** "Alasan cocok", written in Caveat with a scribbled arrow (DESIGN.md §5.2). */
 export function alasanCocok(card: Card, taskSingkatan?: string | null) {
+  if (card.alasan) return card.alasan; // sudah dihitung mesin pencocokan Python
   const parts = [];
   if (card.tugas_sama && card.task_judul) parts.push(`sama-sama ${taskSingkatan || card.task_judul}`);
   else if (card.tugas_sama) parts.push("sama-sama belajar umum");

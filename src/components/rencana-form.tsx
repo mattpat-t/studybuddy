@@ -62,6 +62,46 @@ function FieldError({ id, text }: { id: string; text?: string }) {
   ) : null;
 }
 
+type HasilPython =
+  | { kind: "ok"; id: string }
+  | { kind: "tidak-valid"; errors: Errors }
+  | { kind: "lambat" }
+  | { kind: "tidak-tersedia" };
+
+/**
+ * Simpan lewat API Python (`api/index.py`, POST /api/py/rencana): Python memvalidasi isian
+ * dan menyimpan Rencana dengan token login pengguna. 422 = isian ditolak (pesan per kolom);
+ * gangguan lain dianggap API tidak tersedia, dan form menyimpan langsung ke database.
+ * Kalau API terlalu lama membalas, form tidak menyimpan ulang (Rencananya mungkin sudah masuk).
+ */
+async function simpanLewatPython(supabase: ReturnType<typeof createClient>, v: Values): Promise<HasilPython> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) return { kind: "tidak-tersedia" };
+  try {
+    const res = await fetch("/api/py/rencana", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify(v),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (res.ok) {
+      const body = (await res.json()) as { id: string };
+      return { kind: "ok", id: body.id };
+    }
+    if (res.status === 422) {
+      const body = (await res.json()) as { errors?: Errors };
+      if (body.errors) return { kind: "tidak-valid", errors: body.errors };
+    }
+    console.warn(`[rencana] API Python membalas ${res.status}, simpan langsung ke database`);
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "TimeoutError") return { kind: "lambat" };
+    console.warn("[rencana] API Python tidak bisa dihubungi, simpan langsung ke database", e);
+  }
+  return { kind: "tidak-tersedia" };
+}
+
 /** Rencana Nugas form (PRD F4, DESIGN.md §6 "Form Rencana"). */
 export function RencanaForm({
   courses,
@@ -106,7 +146,28 @@ export function RencanaForm({
     }
     setErrors({});
     setBusy(true);
+    setServerError(null);
     const supabase = createClient();
+    const python = await simpanLewatPython(supabase, v);
+    if (python.kind === "ok") {
+      setBusy(false);
+      onSaved(python.id);
+      return;
+    }
+    if (python.kind === "tidak-valid") {
+      setBusy(false);
+      setErrors(python.errors);
+      // Tanggal dan mode tidak punya baris pesan sendiri di form, jadi tampilkan di atas tombol.
+      const lain = python.errors.tanggal ?? python.errors.mode;
+      if (lain) setServerError(lain);
+      return;
+    }
+    if (python.kind === "lambat") {
+      setBusy(false);
+      setServerError("Server lagi lambat. Rencananya mungkin udah tersimpan, buka halaman Cari dulu sebelum nyimpen ulang.");
+      return;
+    }
+    // API Python tidak bisa dihubungi: simpan langsung ke database (RLS tetap berlaku).
     const { data: auth } = await supabase.auth.getUser();
     const { data, error } = await supabase
       .from("plans")

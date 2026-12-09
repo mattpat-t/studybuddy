@@ -1,0 +1,7 @@
+# Untuk menjalankan API Python di laptop dan tes Python (tidak dipakai Vercel).
+# Pasang: python -m pip install -r requirements-dev.txt
+-r requirements.txt
+uvicorn>=0.30
+python-dotenv>=1.0
+pytest>=8
+httpx>=0.27

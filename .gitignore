@@ -29,3 +29,8 @@ coverage/
 # playwright
 /test-results/
 /playwright-report/
+
+# python
+__pycache__/
+.venv/
+.pytest_cache/

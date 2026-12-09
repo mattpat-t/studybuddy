@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/", "/masuk", "/daftar", "/auth"];
+// /api/py: API Python memeriksa token login sendiri (header Authorization), jadi tidak di-redirect.
+const PUBLIC_PATHS = ["/", "/masuk", "/daftar", "/auth", "/api/py"];
 
 // Refreshes the Supabase session cookie and sends signed-out visitors to /masuk.
 export async function proxy(request: NextRequest) {

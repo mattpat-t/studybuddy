@@ -30,6 +30,9 @@ export type DeckCard = {
   gaya_sama: number;
   jumlah_anggota: number | null;
   tags: string[];
+  /** Diisi mesin pencocokan Python (api/_matching.py): skor 0–100 dan kalimat alasan cocok. */
+  skor?: number;
+  alasan?: string;
 };
 
 export type SwipeResult = { result: "lewat" | "ajakan" | "match" | "gabung" | "penuh" | "tutup"; session_id?: string; with?: string };
