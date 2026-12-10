@@ -75,6 +75,53 @@ Kalau API Python tidak bisa dihubungi, halaman Cari memakai urutan dari database
 | `scripts/seed.py` | Data demo: mahasiswa fiktif, Rencana, Sesi grup |
 | `tests/py/` | pytest: pencocokan, validasi Rencana, endpoint API (TestClient), data seed |
 
+## Penerapan hal baru di luar materi kelas
+
+Materi kelas mencakup Python dasar sampai **OOP**. Untuk StudyBuddy kami mempelajari dan menerapkan hal-hal berikut, dan semuanya **dipakai di fungsi inti aplikasi** (mencari teman lewat deck Cari dan menyimpan Rencana), bukan contoh terpisah.
+
+### Di bagian Python
+
+| # | Hal baru | Kategori | Diterapkan untuk | File |
+|---|---|---|---|---|
+| 1 | **FastAPI** | Framework web | Membuat API: routing dengan decorator `@app.get` / `@app.post`, parameter `Query`, `Header`, `Body` yang divalidasi otomatis (misalnya `limit` 1–100), `HTTPException`, `JSONResponse`, dan dokumentasi API otomatis (OpenAPI) di [`/api/py/docs`](https://studybuddy-ashy-mu.vercel.app/api/py/docs) | `api/index.py` |
+| 2 | **REST API & HTTP** | Konsep API | Endpoint `GET /api/py/deck` dan `POST /api/py/rencana` yang bertukar data **JSON**, memakai **status code** yang bermakna (201 tersimpan, 401 belum login, 422 isian salah, 502 database bermasalah) dan header `Authorization: Bearer <token>` | `api/index.py` |
+| 3 | **Database PostgreSQL (Supabase)** | Database | Python membaca dan menulis database lewat REST: `select` tabel, `insert` Rencana baru, dan memanggil fungsi database `deck_for` (`rpc`). Klien HTTP-nya ditulis sendiri dengan `urllib.request` + `json` (tanpa SDK) | `api/_supabase.py`, `scripts/seed.py` |
+| 4 | **Autentikasi & keamanan data** | Keamanan | Token login pengguna (JWT dari Supabase Auth) diteruskan ke database, jadi **Row Level Security** tetap berlaku: Python hanya bisa membaca/menulis data milik pengguna itu. Id dicek dengan **regex UUID** sebelum dikirim ke database, dan permintaan tanpa token ditolak 401 | `api/index.py`, `api/_supabase.py` |
+| 5 | **Algoritma pencocokan & pengurutan** | Algoritma | Skor kecocokan **berbobot 0–100** (tugas 40, irisan waktu 35, mode 15, gaya belajar 10), pengurutan multi-kriteria dengan **`sort(key=...)` berbasis tuple**, dan penghapusan kartu ganda dengan `set` | `api/_matching.py` |
+| 6 | **Validasi data & custom exception** | Penanganan error | Aturan form Rencana (matkul ada, tugas milik matkul itu dan belum lewat deadline, tanggal ≤ 14 hari, jam kelipatan 30 menit, durasi ≥ 1 jam, lokasi ≤ 80 huruf) dengan **regex** dan exception buatan sendiri `RencanaTidakValid` yang membawa pesan per kotak isian | `api/_rencana.py` |
+| 7 | **Tanggal & zona waktu** | Library standar lanjutan | `datetime`, `timezone`, `timedelta`: konversi jam **WIB ↔ UTC**, "hari ini" menurut WIB, dan batas deadline tugas | `api/_rencana.py`, `scripts/seed.py` |
+| 8 | **Integrasi Python ↔ web (Next.js)** | Integrasi | Halaman Cari dan form Rencana di web memanggil API Python. `next.config.ts` meneruskan `/api/py/*` ke Python; kalau API Python mati, web memakai jalur cadangan sehingga aplikasi tetap jalan | `src/lib/match-engine.ts`, `src/components/rencana-form.tsx`, `next.config.ts` |
+| 9 | **Deploy serverless & server ASGI** | Deployment | Di produksi, Python berjalan sebagai **Vercel Function** (cek: [`/api/py/health`](https://studybuddy-ashy-mu.vercel.app/api/py/health)). Di laptop, API dijalankan dengan server **ASGI uvicorn** (`npm run dev:py`) | `api/index.py`, `requirements.txt` |
+| 10 | **Pengujian otomatis (pytest)** | Testing | **53 tes**: `fixture`, `monkeypatch` untuk mengganti database dengan versi palsu, `@pytest.mark.parametrize`, dan **`TestClient`** FastAPI untuk menguji endpoint tanpa server sungguhan | `tests/py/` |
+| 11 | **Data sintetis yang bisa diulang** | Otomasi | Seed 40 mahasiswa fiktif dengan `random.Random(2026)` (hasil selalu sama, jadi bisa diuji), `@dataclass`, `pathlib`, `subprocess` (membaca `npx supabase status`), dan pembaca file `.env` | `scripts/seed.py` |
+| 12 | **Manajemen dependensi** | Tooling | `requirements.txt` (yang dipakai Vercel) dipisah dari `requirements-dev.txt` (uvicorn, pytest, httpx, python-dotenv) supaya server produksi hanya memasang yang perlu | `requirements.txt`, `requirements-dev.txt` |
+
+### Di bagian lain (pendukung)
+
+| Hal baru | Diterapkan untuk |
+|---|---|
+| **Next.js, React, TypeScript** | Tampilan web: halaman, komponen, dan swipe deck |
+| **PostgreSQL lanjutan** | Fungsi database (`deck_for`, `swipe`, `join_session`), transaksi atomik saat match, dan Row Level Security di semua tabel (`supabase/migrations/`) |
+| **Realtime (WebSocket)** | Chat Sesi yang langsung muncul tanpa refresh |
+| **Playwright + axe** | Tes end-to-end alur demo dan cek aksesibilitas di layar HP |
+| **GitHub Actions** | Workflow terjadwal harian supaya database gratis tidak dijeda (`.github/workflows/`) |
+
+### Alur integrasi ke fungsi inti
+
+```
+Halaman Cari  ──GET /api/py/deck──────►  FastAPI (api/index.py)
+                                            ├─ rpc deck_for (token user, RLS) ─► PostgreSQL
+                                            └─ _matching.py: skor 0–100, urutan, alasan cocok
+              ◄────── kartu terurut + skor + "sama-sama UAS · bareng 3 jam" ──────┘
+
+Form Rencana  ──POST /api/py/rencana───►  FastAPI
+                                            ├─ _rencana.py: validasi + WIB→UTC
+                                            └─ insert plans (token user, RLS) ─► PostgreSQL
+              ◄────── 201 tersimpan / 422 pesan per kotak ────────────────────────┘
+```
+
+**Cara membuktikan:** buka [`/api/py/docs`](https://studybuddy-ashy-mu.vercel.app/api/py/docs) untuk dokumentasi API yang dibuat otomatis oleh FastAPI, dan jalankan `npm run test:py` untuk menjalankan 53 tes Python.
+
 ## Menjalankan di lokal
 
 Butuh Node.js LTS, Python 3.10+, dan Docker (untuk Supabase lokal).
@@ -128,9 +175,3 @@ supabase/migrations/  skema, fungsi Postgres, RLS, data demo
 scripts/seed.py       pengguna contoh (Python)
 tests/                tes Python (py), database (db), dan end-to-end (e2e)
 ```
-<<<<<<< HEAD
-=======
-
-
-
->>>>>>> 8d14ea480a9cb6024326f4911c04be8aced64f6c
